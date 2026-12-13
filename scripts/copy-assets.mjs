@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 const files = [
   ["nodes/ClipXml/clipxml.svg", "dist/nodes/ClipXml/clipxml.svg"],
   ["nodes/ClipXml/ClipXml.node.json", "dist/nodes/ClipXml/ClipXml.node.json"],
+  ["credentials/clipxml.svg", "dist/credentials/clipxml.svg"],
 ];
 
 for (const [src, dest] of files) {

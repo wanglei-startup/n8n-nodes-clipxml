@@ -1,8 +1,9 @@
-import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, INodeProperties } from "n8n-workflow";
+import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, Icon, INodeProperties } from "n8n-workflow";
 
 export class ClipXmlApi implements ICredentialType {
   name = "clipXmlApi";
   displayName = "ClipXML API";
+  icon: Icon = { light: "file:clipxml.svg", dark: "file:clipxml.svg" };
   documentationUrl = "https://clipxml.com/api-docs";
   properties: INodeProperties[] = [
     {

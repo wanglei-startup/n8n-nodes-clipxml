@@ -1,18 +1,26 @@
-import type { IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription } from "n8n-workflow";
+import {
+  NodeApiError,
+  NodeConnectionTypes,
+  type IExecuteFunctions,
+  type INodeExecutionData,
+  type INodeType,
+  type INodeTypeDescription,
+  type JsonObject,
+} from "n8n-workflow";
 
 export class ClipXml implements INodeType {
   description: INodeTypeDescription = {
     displayName: "ClipXML",
     name: "clipXml",
-    icon: "file:clipxml.svg",
+    icon: { light: "file:clipxml.svg", dark: "file:clipxml.svg" },
     group: ["transform"],
     version: 1,
     usableAsTool: true,
     subtitle: '={{$parameter["operation"]}}',
-    description: "Turn podcast transcripts & Frame.io comments into frame-exact Premiere XML, Resolve EDL & FCPXML 1.10",
+    description: "Turn podcast transcripts and Frame.io comments into frame-exact Premiere XML, Resolve EDL, and FCPXML 1.10",
     defaults: { name: "ClipXML" },
-    inputs: ["main"],
-    outputs: ["main"],
+    inputs: [NodeConnectionTypes.Main],
+    outputs: [NodeConnectionTypes.Main],
     credentials: [{ name: "clipXmlApi", required: true }],
     properties: [
       {
@@ -22,34 +30,34 @@ export class ClipXml implements INodeType {
         noDataExpression: true,
         options: [
           {
-            name: "Export NLE Markers + Pitch Sheet (1-Call Pipeline)",
-            value: "export",
-            action: "Export NLE markers and pitch sheet",
-            description: "Transcript → AI hooks → Premiere XML / Resolve EDL / FCPXML + Pitch Sheet + Review Link",
-          },
-          {
             name: "Analyze Transcript (Hooks & Chapters)",
             value: "analyze",
             action: "Analyze transcript for hooks and chapters",
-            description: "Extract 12–15 ranked hooks, Cold Open teasers & YouTube chapters",
+            description: "Extract 12-15 ranked hooks, Cold Open teasers, and YouTube chapters",
+          },
+          {
+            name: "Calculate Broadcast Timecode (0 Credits)",
+            value: "timecode",
+            action: "Calculate broadcast timecode",
+            description: "Convert seconds to exact NTSC 29.97 DF / 23.976 / 01:00:00:00 frames",
           },
           {
             name: "Convert Timestamps / Frame.io CSV (0 Credits)",
             value: "timestamps",
-            action: "Convert timestamps or Frame.io CSV to NLE markers",
+            action: "Convert timestamps to marker file",
             description: "Convert Frame.io CSV, Google Docs, or Slack timestamps into NLE markers",
           },
           {
             name: "Create Client Review Link",
             value: "review",
             action: "Create a client review link",
-            description: "Create a shareable /r/:id client approval portal link",
+            description: "Create a shareable client approval portal link",
           },
           {
-            name: "Calculate Broadcast Timecode (0 Credits)",
-            value: "timecode",
-            action: "Calculate broadcast SMPTE timecode",
-            description: "Convert seconds to exact NTSC 29.97 DF / 23.976 / 01:00:00:00 frames",
+            name: "Export NLE Markers + Pitch Sheet (1-Call Pipeline)",
+            value: "export",
+            action: "Export marker file and pitch sheet",
+            description: "Turn a transcript into Premiere XML, Resolve EDL, or FCPXML plus Pitch Sheet and Review Link",
           },
         ],
         default: "export",
@@ -65,13 +73,6 @@ export class ClipXml implements INodeType {
         description: "Raw .srt, .vtt, .sbv, Whisper JSON, or Premiere .txt/.prtranscript text",
       },
       {
-        displayName: "Filename",
-        name: "filename",
-        type: "string",
-        default: "episode.srt",
-        displayOptions: { show: { operation: ["export", "analyze"] } },
-      },
-      {
         displayName: "Raw Timestamps / Frame.io CSV",
         name: "rawText",
         type: "string",
@@ -84,9 +85,10 @@ export class ClipXml implements INodeType {
         displayName: "Target NLE",
         name: "nle",
         type: "options",
+        required: true,
         options: [
-          { name: "DaVinci Resolve (Marker EDL)", value: "resolve" },
           { name: "Adobe Premiere Pro (XMEML)", value: "premiere" },
+          { name: "DaVinci Resolve (Marker EDL)", value: "resolve" },
           { name: "Final Cut Pro (FCPXML 1.10)", value: "fcp" },
         ],
         default: "resolve",
@@ -96,61 +98,27 @@ export class ClipXml implements INodeType {
         displayName: "Frame Rate",
         name: "fps",
         type: "options",
+        required: true,
         options: [
-          { name: "23.976 fps (NTSC)", value: "23.976" },
-          { name: "24 fps", value: "24" },
-          { name: "25 fps (PAL)", value: "25" },
+          { name: "23.976 FPS (NTSC)", value: "23.976" },
+          { name: "24 FPS", value: "24" },
+          { name: "25 FPS (PAL)", value: "25" },
           { name: "29.97 DF", value: "29.97df" },
           { name: "29.97 NDF", value: "29.97" },
-          { name: "30 fps", value: "30" },
-          { name: "50 fps (PAL)", value: "50" },
+          { name: "30 FPS", value: "30" },
+          { name: "50 FPS (PAL)", value: "50" },
           { name: "59.94 DF", value: "59.94df" },
           { name: "59.94 NDF", value: "59.94" },
-          { name: "60 fps", value: "60" },
+          { name: "60 FPS", value: "60" },
         ],
         default: "23.976",
         displayOptions: { show: { operation: ["export", "timestamps", "timecode"] } },
       },
       {
-        displayName: "AI Clip Strategy",
-        name: "preset",
-        type: "options",
-        options: [
-          { name: "Viral hook (30–75s)", value: "viral" },
-          { name: "B2B argument (45–120s)", value: "b2b" },
-          { name: "Story arc (45–90s)", value: "story" },
-          { name: "Q&A soundbite (20–60s)", value: "qa" },
-          { name: "Client brief (30–120s)", value: "brief" },
-          { name: "Topic search (20–120s)", value: "topic" },
-        ],
-        default: "viral",
-        displayOptions: { show: { operation: ["export", "analyze"] } },
-      },
-      {
-        displayName: "Brief / Topic Query",
-        name: "query",
-        type: "string",
-        default: "",
-        displayOptions: { show: { operation: ["export", "analyze"] } },
-      },
-      {
-        displayName: "Client / Show Brand",
-        name: "clientBrand",
-        type: "string",
-        default: "",
-        displayOptions: { show: { operation: ["export", "timestamps"] } },
-      },
-      {
-        displayName: "Create Client Review Link",
-        name: "includeReviewLink",
-        type: "boolean",
-        default: true,
-        displayOptions: { show: { operation: ["export"] } },
-      },
-      {
         displayName: "Seconds",
         name: "seconds",
         type: "number",
+        required: true,
         default: 3600,
         displayOptions: { show: { operation: ["timecode"] } },
       },
@@ -158,6 +126,7 @@ export class ClipXml implements INodeType {
         displayName: "Review Title",
         name: "reviewTitle",
         type: "string",
+        required: true,
         default: "Episode Clip Review",
         displayOptions: { show: { operation: ["review"] } },
       },
@@ -165,8 +134,57 @@ export class ClipXml implements INodeType {
         displayName: "Clips JSON",
         name: "clipsJson",
         type: "json",
+        required: true,
         default: "[]",
         displayOptions: { show: { operation: ["review"] } },
+      },
+      {
+        displayName: "Additional Fields",
+        name: "additionalFields",
+        type: "collection",
+        placeholder: "Add Field",
+        default: {},
+        displayOptions: { show: { operation: ["export", "analyze", "timestamps"] } },
+        options: [
+          {
+            displayName: "AI Clip Strategy",
+            name: "preset",
+            type: "options",
+            options: [
+              { name: "B2B Argument (45-120s)", value: "b2b" },
+              { name: "Client Brief (30-120s)", value: "brief" },
+              { name: "Q&A Soundbite (20-60s)", value: "qa" },
+              { name: "Story Arc (45-90s)", value: "story" },
+              { name: "Topic Search (20-120s)", value: "topic" },
+              { name: "Viral Hook (30-75s)", value: "viral" },
+            ],
+            default: "viral",
+          },
+          {
+            displayName: "Brief or Topic Query",
+            name: "query",
+            type: "string",
+            default: "",
+          },
+          {
+            displayName: "Client or Show Brand",
+            name: "clientBrand",
+            type: "string",
+            default: "",
+          },
+          {
+            displayName: "Create Client Review Link",
+            name: "includeReviewLink",
+            type: "boolean",
+            default: true,
+          },
+          {
+            displayName: "Filename",
+            name: "filename",
+            type: "string",
+            default: "episode.srt",
+          },
+        ],
       },
     ],
   };
@@ -180,6 +198,13 @@ export class ClipXml implements INodeType {
     for (let i = 0; i < items.length; i++) {
       try {
         const op = this.getNodeParameter("operation", i) as string;
+        const additional = this.getNodeParameter("additionalFields", i, {}) as Record<string, unknown>;
+        const filename = typeof additional.filename === "string" && additional.filename ? additional.filename : "episode.srt";
+        const preset = typeof additional.preset === "string" && additional.preset ? additional.preset : "viral";
+        const query = typeof additional.query === "string" && additional.query ? additional.query : undefined;
+        const clientBrand = typeof additional.clientBrand === "string" && additional.clientBrand ? additional.clientBrand : undefined;
+        const includeReviewLink = additional.includeReviewLink !== undefined ? Boolean(additional.includeReviewLink) : true;
+
         let path = "/api/v1/export";
         let body: Record<string, unknown> = {};
 
@@ -187,21 +212,21 @@ export class ClipXml implements INodeType {
           path = "/api/v1/export";
           body = {
             content: this.getNodeParameter("content", i),
-            filename: this.getNodeParameter("filename", i),
+            filename,
             nle: this.getNodeParameter("nle", i),
             fps: this.getNodeParameter("fps", i),
-            preset: this.getNodeParameter("preset", i),
-            query: this.getNodeParameter("query", i) || undefined,
-            clientBrand: this.getNodeParameter("clientBrand", i) || undefined,
-            includeReviewLink: this.getNodeParameter("includeReviewLink", i),
+            preset,
+            query,
+            clientBrand,
+            includeReviewLink,
           };
         } else if (op === "analyze") {
           path = "/api/v1/analyze";
           body = {
             content: this.getNodeParameter("content", i),
-            filename: this.getNodeParameter("filename", i),
-            preset: this.getNodeParameter("preset", i),
-            query: this.getNodeParameter("query", i) || undefined,
+            filename,
+            preset,
+            query,
           };
         } else if (op === "timestamps") {
           path = "/api/v1/timestamps";
@@ -209,7 +234,7 @@ export class ClipXml implements INodeType {
             rawText: this.getNodeParameter("rawText", i),
             nle: this.getNodeParameter("nle", i),
             fps: this.getNodeParameter("fps", i),
-            clientBrand: this.getNodeParameter("clientBrand", i) || undefined,
+            clientBrand,
           };
         } else if (op === "timecode") {
           path = "/api/v1/timecode";
@@ -241,7 +266,7 @@ export class ClipXml implements INodeType {
           });
           continue;
         }
-        throw err;
+        throw new NodeApiError(this.getNode(), err as JsonObject, { itemIndex: i });
       }
     }
 

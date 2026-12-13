@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-clipxml",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official n8n community node for ClipXML — turn podcast transcripts & Frame.io timestamps into frame-exact Premiere Pro XML, DaVinci Resolve Marker EDL, FCPXML 1.10, and Client Review Links.",
   "keywords": [
     "n8n-community-node-package",
