@@ -1,0 +1,56 @@
+{
+  "name": "n8n-nodes-clipxml",
+  "version": "1.0.0",
+  "description": "Official n8n community node for ClipXML — turn podcast transcripts & Frame.io timestamps into frame-exact Premiere Pro XML, DaVinci Resolve Marker EDL, FCPXML 1.10, and Client Review Links.",
+  "keywords": [
+    "n8n-community-node-package",
+    "clipxml",
+    "premiere-pro",
+    "davinci-resolve",
+    "fcpxml",
+    "podcast",
+    "edl",
+    "video-editing"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "ClipXML",
+    "email": "support@clipxml.com",
+    "url": "https://clipxml.com"
+  },
+  "homepage": "https://clipxml.com/integrations",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wanglei-startup/n8n-nodes-clipxml.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wanglei-startup/n8n-nodes-clipxml/issues"
+  },
+  "scripts": {
+    "build": "tsc && node scripts/copy-assets.mjs",
+    "dev": "tsc --watch",
+    "test": "npm run build && node --test scripts/test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/ClipXmlApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/ClipXml/ClipXml.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "n8n-workflow": "^1.75.0",
+    "typescript": "^5.7.0"
+  }
+}

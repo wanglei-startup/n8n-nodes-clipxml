@@ -1,0 +1,19 @@
+{
+  "node": "n8n-nodes-clipxml.clipXml",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Productivity", "Marketing", "Development"],
+  "alias": ["premiere", "davinci", "resolve", "fcpxml", "xml", "edl", "podcast", "markers", "timecode", "frame.io"],
+  "resources": {
+    "credentialDocumentation": [
+      {
+        "url": "https://clipxml.com/api-docs"
+      }
+    ],
+    "primaryDocumentation": [
+      {
+        "url": "https://clipxml.com/integrations"
+      }
+    ]
+  }
+}
